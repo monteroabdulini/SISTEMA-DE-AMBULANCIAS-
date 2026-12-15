@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Despacho de ambulancias</title>
+<style>
+:root{--fondo:#eef2f3;--panel:#fff;--tinta:#173038;--via:#a9bcc2;--ruta:#d7263d;--ok:#14866d;--nodo:#fff}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--fondo:#10191d;--panel:#1a272c;--tinta:#e5eff1;--via:#48626b;--nodo:#24353c}}
+body{margin:0;padding:16px;background:var(--fondo);color:var(--tinta);font:15px system-ui,sans-serif}
+h1{margin:0 0 12px;border-left:8px solid var(--ruta);padding-left:10px}
+main{display:flex;gap:12px;flex-wrap:wrap}
+svg{flex:3 1 520px;background:var(--panel);border-radius:8px;cursor:crosshair}
+aside{flex:1 1 260px;background:var(--panel);border-radius:8px;padding:12px}
+button,select,input{font:inherit;margin:3px 0;padding:6px}
+button{width:100%;cursor:pointer}
+input[type=number]{width:60px}
+line{stroke:var(--via);stroke-width:5}
+line.cerrada{stroke-dasharray:6 8;opacity:.5}
+line.activa{stroke:var(--ok);stroke-width:9}
+line.ruta{stroke:var(--ruta);stroke-width:9;stroke-dasharray:14 6;animation:ir .6s linear infinite}
+@keyframes ir{to{stroke-dashoffset:-20}}
+circle{fill:var(--nodo);stroke:var(--tinta);stroke-width:2;transition:fill .3s}
+circle.visto{stroke:var(--ok);stroke-width:7}
+text{fill:var(--tinta);text-anchor:middle;font-weight:600;pointer-events:none}
+#msg{min-height:90px;white-space:pre-line;font-weight:600}
+</style>
+</head>
+<body>
+<h1>Despacho de ambulancias</h1>
+<main>
+<svg id="mapa" viewBox="0 0 800 500"></svg>
+<aside>
+<label>Al hacer clic:
+<select id="modo">
+<option value="amb">Poner/quitar ambulancia 🚑</option>
+<option value="hosp">Poner/quitar hospital 🏥</option>
+<option value="emer">Poner/quitar emergencia 🚨</option>
+<option value="origen">Elegir origen de ruta</option>
+<option value="destino">Elegir destino (opcional)</option>
+<option value="via">Crear vía (clic en 2 zonas)</option>
+<option value="cerrar">Cerrar/abrir vía (clic en la vía)</option>
+<option value="zona">Crear zona (clic en el mapa)</option>
+</select></label>
+<p>Minutos de la vía nueva <input id="min" type="number" value="5" min="1" max="1000"><br>
+Emergencias a atender (K) <input id="k" type="number" value="2" min="1"><br>
+Pausa <input id="vel" type="range" min="100" max="2000" value="700"></p>
+<button onclick="unionFind()">Ver zonas conectadas (Union Find)</button>
+<button onclick="ruta()">Buscar ruta más rápida (Dijkstra)</button>
+<button onclick="respuesta()">Minimizar tiempo de respuesta (búsqueda binaria)</button>
+<button onclick="ejemplo()">Restaurar ejemplo</button>
+<button onclick="limpiar()">Vaciar mapa</button>
+<p id="msg" aria-live="polite"></p>
+</aside>
+</main>
+<script>
+let zonas, vias, marcas, origen, destino, sel = null, turno = 0, vista = {};
+const $ = id => document.getElementById(id);
+const COL = ['#f4a261','#2a9d8f','#8d80d9','#e9c46a','#e76f92','#5aa9e6','#90be6d','#b5838d'];
+
+function ejemplo(){
+  zonas = [[80,90],[230,60],[390,110],[560,70],[120,260],[300,240],[470,270],[640,220],[560,420],[720,420]];
+  vias = [[0,1,4],[1,2,5],[2,3,6],[0,4,7],[1,5,3],[4,5,4],[5,6,6],[2,6,4],[3,7,5],[6,7,3],[8,9,4],[6,8,8]]
+    .map(([a,b,t]) => ({a,b,t,c: a==6 && b==8 ? 1 : 0}));
+  marcas = {amb:new Set([0,3]), hosp:new Set([4,7]), emer:new Set([5,6])};
+  origen = 0; destino = -1; reiniciar();
+}
+function limpiar(){
+  zonas = []; vias = []; marcas = {amb:new Set(), hosp:new Set(), emer:new Set()};
+  origen = destino = -1; reiniciar();
+}
+function reiniciar(){ turno++; vista = {}; sel = null; $('msg').textContent = ''; dibujar(); }
+
+const par = (a,b) => Math.min(a,b) + '-' + Math.max(a,b);
+const tramos = r => r.slice(1).map((x,i) => par(r[i],x));
+
+function dibujar(){
+  let s = '';
+  vias.forEach((v,i) => {
+    const [x1,y1] = zonas[v.a], [x2,y2] = zonas[v.b], k = par(v.a,v.b);
+    const cls = v.c ? 'cerrada' : vista.ruta?.has(k) ? 'ruta' : vista.activa == k ? 'activa' : '';
+    s += `<line data-via="${i}" class="${cls}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>
+      <text x="${(x1+x2)/2}" y="${(y1+y2)/2-7}">${v.t} min</text>`;
+  });
+  zonas.forEach(([x,y],i) => {
+    const color = vista.grupo ? `style="fill:${COL[vista.grupo[i]%COL.length]}"` : '';
+    const iconos = (marcas.amb.has(i)?'🚑':'') + (marcas.hosp.has(i)?'🏥':'') + (marcas.emer.has(i)?'🚨':'');
+    s += `<circle data-zona="${i}" class="${vista.vistos?.has(i)?'visto':''}" ${color} cx="${x}" cy="${y}" r="22"/>
+      <text x="${x}" y="${y+5}">Z${i}</text><text x="${x}" y="${y-28}" font-size="22">${iconos}</text>`;
+    if (vista.dist) s += `<text x="${x}" y="${y+40}">${vista.dist[i] ?? '∞'}</text>`;
+    if (i == origen) s += `<text x="${x}" y="${y+56}">origen</text>`;
+    if (i == destino) s += `<text x="${x}" y="${y+56}">destino</text>`;
+  });
+  $('mapa').innerHTML = s;
+}
+
+$('mapa').onclick = e => {
+  const modo = $('modo').value, z = e.target.dataset.zona, v = e.target.dataset.via;
+  turno++; vista = {};
+  if (modo == 'zona' && z === undefined && zonas.length < 100) {
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform($('mapa').getScreenCTM().inverse());
+    zonas.push([p.x, p.y]);
+  } else if (modo == 'cerrar' && v !== undefined) vias[v].c ^= 1;
+  else if (z !== undefined) {
+    const i = +z;
+    if (marcas[modo]) marcas[modo].has(i) ? marcas[modo].delete(i) : marcas[modo].add(i);
+    if (modo == 'origen') origen = i;
+    if (modo == 'destino') destino = destino == i ? -1 : i;
+    if (modo == 'via') {
+      if (sel === null) { sel = i; $('msg').textContent = `Ahora elige la segunda zona (desde Z${i}).`; }
+      else {
+        const t = Math.round(+$('min').value);
+        if (sel != i && t >= 1 && t <= 1000 && !vias.some(w => par(w.a,w.b) == par(sel,i)))
+          vias.push({a:sel, b:i, t, c:0});
+        sel = null; $('msg').textContent = '';
+      }
+    }
+  }
+  dibujar();
+};
+
+async function pedir(api){
+  const lineas = [`N ${zonas.length}`, ...vias.map(v => `R ${v.a} ${v.b} ${v.t} ${v.c}`),
+    ...['amb','hosp','emer'].flatMap((m,j) => [...marcas[m]].map(x => `${'AHE'[j]} ${x}`)),
+    `K ${$('k').value || 0}`, `S ${origen}`, `D ${destino}`];
+  reiniciar();
+  const mio = turno;
+  try {
+    const r = await (await fetch('/api/' + api, {method:'POST', body:lineas.join('\n')})).json();
+    if (mio != turno) return {};
+    if (r.error) { $('msg').textContent = r.error; return {}; }
+    return {r, mio};
+  } catch {
+    $('msg').textContent = 'Sin respuesta. Verifica que el servidor C++ esté en ejecución.';
+    return {};
+  }
+}
+// Muestra un cuadro y espera; devuelve false si el usuario inició otra acción
+async function cuadro(mio, texto){
+  if (mio != turno) return false;
+  $('msg').textContent = texto; dibujar();
+  await new Promise(ok => setTimeout(ok, +$('vel').value));
+  return mio == turno;
+}
+
+async function unionFind(){
+  const {r, mio} = await pedir('unionfind'); if (!r) return;
+  vista.grupo = zonas.map((_,i) => i);
+  for (const p of r.pasos) {
+    vista.activa = par(p.a,p.b); vista.grupo = p.grupo;
+    if (!await cuadro(mio, `Vía Z${p.a} - Z${p.b}\n` + (p.unio ? 'union: se juntan dos grupos.' : 'find: ya estaban en el mismo grupo.'))) return;
+  }
+  vista.activa = null; vista.grupo = r.grupo; dibujar();
+  const g = {};
+  r.grupo.forEach((id,i) => (g[id] ??= []).push('Z'+i));
+  $('msg').textContent = `Sectores conectados: ${Object.keys(g).length}\n` + Object.values(g).map(x => x.join(', ')).join('\n');
+}
+
+async function ruta(){
+  const {r, mio} = await pedir('dijkstra'); if (!r) return;
+  vista.dist = []; vista.dist[origen] = 0; vista.vistos = new Set();
+  for (const p of r.pasos) {
+    let texto;
+    if (p.tipo == 'V') { vista.vistos.add(p.u); vista.activa = null; texto = `Se fija Z${p.u}: tiempo mínimo ${p.d}.`; }
+    else { vista.dist[p.v] = p.d; vista.activa = par(p.u,p.v); texto = `Mejora Z${p.v}: ahora ${p.d} pasando por Z${p.u}.`; }
+    if (!await cuadro(mio, texto)) return;
+  }
+  vista.activa = null; vista.ruta = new Set(tramos(r.ruta)); dibujar();
+  $('msg').textContent = r.tiempo < 0 ? 'No hay camino hacia el destino ni a ningún hospital.'
+    : `Ruta: ${r.ruta.map(x => 'Z'+x).join(' → ')}\nTiempo: ${r.tiempo} min`;
+}
+
+async function respuesta(){
+  const {r, mio} = await pedir('busqueda'); if (!r) return;
+  const K = +$('k').value;
+  for (const i of r.iter) {
+    vista.ruta = new Set(i.rutas.flatMap(tramos));
+    if (!await cuadro(mio, `Rango [${i.lo}, ${i.hi}], se prueba ${i.mid} min\nSe atienden ${i.n} de ${K} necesarias\n` +
+      (i.n >= K ? 'Alcanza: se busca un límite menor.' : 'No alcanza: se sube el límite.'))) return;
+  }
+  vista.ruta = new Set(r.rutas.flatMap(tramos)); dibujar();
+  $('msg').textContent = r.T < 0 ? `No se pueden atender ${K} emergencias con estas vías.`
+    : `Tiempo máximo mínimo: ${r.T} min\n` + r.rutas.map(c => `Z${c[0]} atiende Z${c.at(-1)}`).join('\n');
+}
+ejemplo();
+</script>
+</body>
+</html>
