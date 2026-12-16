@@ -13,3 +13,8 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# IDE and build output
+.vs/
+**/bin/
+**/obj/

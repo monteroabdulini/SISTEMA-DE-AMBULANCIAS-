@@ -1,0 +1,20 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <Target Name="BuildAmbulanceAlgorithms" BeforeTargets="CoreCompile">
+    <MakeDir Directories="$(TargetDir)" />
+    <Exec Command="g++ -std=c++17 -O2 -Wall -Wextra -pedantic -static -static-libgcc -static-libstdc++ &quot;$(MSBuildProjectDirectory)\algorithms\union_find.cpp&quot; -o &quot;$(TargetDir)union_find.exe&quot;" />
+    <Exec Command="g++ -std=c++17 -O2 -Wall -Wextra -pedantic -static -static-libgcc -static-libstdc++ &quot;$(MSBuildProjectDirectory)\algorithms\dijkstra.cpp&quot; -o &quot;$(TargetDir)dijkstra.exe&quot;" />
+    <Exec Command="g++ -std=c++17 -O2 -Wall -Wextra -pedantic -static -static-libgcc -static-libstdc++ &quot;$(MSBuildProjectDirectory)\algorithms\binary_search.cpp&quot; -o &quot;$(TargetDir)binary_search.exe&quot;" />
+  </Target>
+
+  <ItemGroup>
+    <Content Include="Properties\launchSettings.json" />
+  </ItemGroup>
+
+</Project>

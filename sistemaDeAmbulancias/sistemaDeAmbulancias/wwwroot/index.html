@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101a2b">
+  <title>Rescate · Centro de operaciones</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/layout.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#inicio" aria-label="Rescate inicio">
+        <span class="brand-mark"><span></span><span></span></span>
+        <span>rescate<span class="brand-dot">.</span><small>CONTROL DE EMERGENCIAS</small></span>
+      </a>
+      <div class="sidebar-label">CENTRO DE OPERACIONES</div>
+      <nav class="main-nav" aria-label="Navegación principal">
+        <a class="nav-item active" href="#inicio"><span class="nav-icon">◫</span> Resumen <span class="nav-arrow">›</span></a>
+        <a class="nav-item" href="#mapa"><span class="nav-icon">⌖</span> Mapa de zonas</a>
+                <a class="nav-item" href="#editar-mapa"><span class="nav-icon">＋</span> Editar mapa</a>
+        <a class="nav-item" href="#rutas"><span class="nav-icon">↗</span> Rutas y despacho</a>
+        <a class="nav-item" href="#cobertura"><span class="nav-icon">◷</span> Cobertura</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="algorithm-card">
+          <span class="algorithm-indicator"></span>
+          <div><strong>Motor operativo</strong><small>Algoritmos C++ activos</small></div>
+        </div>
+        <div class="sidebar-caption">PROYECTO ACADÉMICO<br>Simulación de respuesta urbana</div>
+      </div>
+    </aside>
+
+    <main class="main-content" id="inicio">
+      <header class="topbar">
+        <div class="breadcrumb">Operaciones <span>/</span> <strong>Vista general</strong></div>
+        <div class="topbar-right"><span class="live-dot"></span><span id="statusText">Conectando al sistema</span><span class="avatar">CO</span></div>
+      </header>
+
+      <section class="page-heading">
+        <div><div class="eyebrow">SIMULACIÓN LOCAL · DATOS DE DEMOSTRACIÓN</div><h1>Centro de operaciones</h1><p>Una vista clara para coordinar cada respuesta, zona y recorrido.</p></div>
+        <div class="heading-badge"><span>✦</span> Sistema de atención inteligente</div>
+      </section>
+
+      <section class="stats-grid" id="statsGrid" aria-label="Indicadores del sistema"></section>
+
+      <section class="map-layout" id="mapa">
+        <article class="panel map-panel">
+          <div class="panel-heading">
+            <div><div class="eyebrow">RED VIAL</div><h2>Conectividad de la ciudad</h2>          <p>Union Find comprueba que exista conexión; Dijkstra calcula el recorrido más rápido.</p></div>
+            <div class="map-tools"><span class="map-live"><span class="live-dot"></span> En vivo</span><span class="map-scale">VISTA ESQUEMÁTICA</span></div>
+          </div>
+          <div class="map-canvas">
+            <div class="map-grid"></div>
+            <svg id="cityMap" viewBox="0 0 100 100" role="img" aria-label="Mapa esquemático de las zonas y vías conectadas"></svg>
+            <div class="map-compass"><span>N</span><b>↑</b></div>
+            <div class="map-callout"><span class="callout-dot"></span><div><strong id="componentSummary">Calculando conectividad</strong><small>Componentes conectados · Union Find</small></div></div>
+          </div>
+          <div class="map-legend"><span><i class="legend-dot ambulance-dot"></i> Ambulancia disponible</span><span><i class="legend-dot hospital-dot"></i> Hospital</span><span><i class="legend-line"></i> Vía disponible</span><span><i class="legend-dot isolated-dot"></i> Zona aislada</span><span><i class="legend-line union-accepted-legend"></i> Unión aceptada</span><span><i class="legend-line union-skipped-legend"></i> Ya conectadas</span></div>
+        </article>
+        <aside class="panel scenario-panel" id="escenario">
+          <div class="eyebrow">CASO HIPOTÉTICO · TRES ALGORITMOS</div>
+          <h2>¿Qué pasaría si…?</h2>
+          <p>Elige una base y varios puntos de emergencia. La simulación muestra conectividad, rutas y cobertura; no despacha ambulancias reales.</p>
+          <div class="scenario-network"><span>Componentes viales</span><strong id="networkComponents">—</strong><small id="connectedZones">calculando conectividad</small></div>
+          <label class="scenario-label" for="scenarioBase">Base de la ambulancia</label>
+          <select class="scenario-select" id="scenarioBase"></select>
+          <div class="scenario-label">Zonas donde ocurre una emergencia</div>
+          <div class="scenario-zones" id="scenarioZones" aria-label="Seleccionar zonas de emergencia hipotéticas"></div>
+          <label class="scenario-label" for="scenarioRequired">¿Cuántas quieres alcanzar dentro del límite?</label>
+          <select class="scenario-select" id="scenarioRequired"></select>
+          <button class="primary-button scenario-button" id="scenarioButton" type="button" disabled>Simular escenario <span>▶</span></button>
+          <div class="scenario-progress" id="scenarioProgress" aria-live="polite">Al ejecutar: Union Find → Dijkstra → búsqueda binaria.</div>
+          <div class="scenario-result" id="scenarioResult" aria-live="polite"></div>
+        </aside>
+      </section>
+
+      <section class="builder-grid" id="editar-mapa" aria-label="Editar el mapa">
+        <article class="panel builder-card">
+          <div class="workflow-heading"><div class="workflow-icon route-icon">＋</div><div><div class="eyebrow">EDITAR MAPA</div><h2>Añadir ubicación</h2></div></div>
+          <p>Indica un nombre, elige si es zona u hospital y pulsa el mapa para situarlo.</p>
+          <button class="secondary-button" id="placeZoneButton" type="button">Elegir punto en el mapa</button>
+          <div class="placement-status" id="placementStatus" aria-live="polite">Primero elige un punto dentro del mapa.</div>
+          <form id="zoneForm" class="builder-form">
+            <label>Nombre<input id="zoneName" name="name" maxlength="60" placeholder="Ej. Barrio Nuevo" required></label>
+            <label>Tipo<select id="zoneKind" name="kind"><option value="district">Zona</option><option value="hospital">Hospital</option></select></label>
+            <input id="zoneX" name="x" type="hidden"><input id="zoneY" name="y" type="hidden">
+            <button class="primary-button" type="submit" disabled id="saveZoneButton">Guardar ubicación <span>＋</span></button>
+          </form>
+        </article>
+        <article class="panel builder-card">
+          <div class="workflow-heading"><div class="workflow-icon dispatch-icon">↗</div><div><div class="eyebrow">AÑADIR O EDITAR UNA VÍA</div><h2>Conectar ubicaciones</h2></div></div>
+          <p>Elige dos puntos y escribe el tiempo de recorrido en minutos. Si la vía ya existe, se actualiza.</p>
+          <form id="roadForm" class="builder-form road-builder-form">
+            <label>Desde<select id="roadFrom" required></select></label>
+            <label>Hasta<select id="roadTo" required></select></label>
+            <label class="minutes-field">Tiempo de viaje<input id="roadMinutes" type="number" min="1" max="1440" value="5" required><span>min</span></label>
+            <button class="primary-button" type="submit" disabled id="saveRoadButton">Guardar conexión <span>↗</span></button>
+          </form>
+          <div class="road-list" id="roadList" aria-live="polite"></div>
+        </article>
+        <article class="panel builder-card zone-manager-card">
+          <div class="workflow-heading"><div class="workflow-icon coverage-icon">⌖</div><div><div class="eyebrow">GESTIONAR EL MAPA</div><h2>Ubicaciones</h2></div></div>
+          <p>Elimina una zona u hospital. Sus vías se borran y las referencias de demostración se actualizan.</p>
+          <div class="zone-manager-list" id="zoneList" aria-live="polite"></div>
+        </article>
+      </section>
+
+      <section class="workflows" id="rutas">
+        <article class="panel workflow-card">
+          <div class="workflow-heading"><div class="workflow-icon route-icon">↗</div><div><div class="eyebrow">DIJKSTRA</div><h2>Encontrar una ruta</h2></div></div>
+          <p>Calcula el recorrido de menor tiempo entre dos zonas.</p>
+          <div class="field-row"><label>Origen<select id="routeFrom"></select></label><span class="field-arrow">→</span><label>Destino<select id="routeTo"></select></label></div>
+          <button class="primary-button" id="routeButton" disabled>Calcular ruta <span>↗</span></button>
+          <div class="result-box" id="routeResult" aria-live="polite"><span class="result-placeholder">El resultado de la ruta aparecerá aquí.</span></div>
+        </article>
+
+        <article class="panel workflow-card">
+          <div class="workflow-heading"><div class="workflow-icon dispatch-icon">✳</div><div><div class="eyebrow">ESCENARIO DE PRUEBA</div><h2>Simular respuesta</h2></div></div>
+          <p>Compara las ambulancias alcanzables y recomienda hospital. No reserva ni mueve unidades.</p>
+          <label class="full-field">Emergencia de demostración<select id="emergencySelect"></select></label>
+          <button class="primary-button" id="dispatchButton" disabled>Calcular respuesta <span>↗</span></button>
+          <div class="result-box" id="dispatchResult" aria-live="polite"><span class="result-placeholder">Se mostrará la ambulancia más cercana y su ruta estimada.</span></div>
+        </article>
+
+        <article class="panel workflow-card coverage-card" id="cobertura">
+          <div class="workflow-heading"><div class="workflow-icon coverage-icon">◷</div><div><div class="eyebrow">BÚSQUEDA BINARIA</div><h2>Evaluar cobertura</h2></div></div>
+          <p>Encuentra el menor tiempo máximo para atender la cantidad de incidentes indicada.</p>
+          <label class="full-field">Emergencias a atender<select id="requiredCount"><option value="1">1 emergencia</option><option value="2">2 emergencias</option><option value="3" selected>3 emergencias</option><option value="4">4 emergencias</option></select></label>
+          <button class="primary-button" id="coverageButton" disabled>Calcular tiempo mínimo <span>↗</span></button>
+          <div class="result-box" id="coverageResult" aria-live="polite"><span class="result-placeholder">El umbral mínimo y los tiempos estimados aparecerán aquí.</span></div>
+        </article>
+      </section>
+      <footer class="page-footer"><span>RESCATE <b>·</b> SIMULADOR DE RESPUESTA A EMERGENCIAS</span><span>Union Find <b>·</b> Dijkstra <b>·</b> Búsqueda binaria</span></footer>
+    </main>
+  </div>
+  <script src="/app.js" defer></script>
+</body>
+</html>

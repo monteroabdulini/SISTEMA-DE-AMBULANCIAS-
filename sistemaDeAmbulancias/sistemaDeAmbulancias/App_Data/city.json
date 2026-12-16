@@ -1,0 +1,177 @@
+{
+  "Zones": [
+    {
+      "Id": 0,
+      "Name": "Centro",
+      "Kind": "district",
+      "X": 49,
+      "Y": 48
+    },
+    {
+      "Id": 1,
+      "Name": "Norte",
+      "Kind": "district",
+      "X": 48,
+      "Y": 17
+    },
+    {
+      "Id": 2,
+      "Name": "Este",
+      "Kind": "district",
+      "X": 78,
+      "Y": 35
+    },
+    {
+      "Id": 3,
+      "Name": "Sur",
+      "Kind": "district",
+      "X": 56,
+      "Y": 80
+    },
+    {
+      "Id": 4,
+      "Name": "Oeste",
+      "Kind": "district",
+      "X": 18,
+      "Y": 47
+    },
+    {
+      "Id": 5,
+      "Name": "Hospital Central",
+      "Kind": "hospital",
+      "X": 72,
+      "Y": 65
+    },
+    {
+      "Id": 6,
+      "Name": "Hospital Norte",
+      "Kind": "hospital",
+      "X": 29,
+      "Y": 11
+    },
+    {
+      "Id": 7,
+      "Name": "Industrial",
+      "Kind": "district",
+      "X": 17,
+      "Y": 74
+    },
+    {
+      "Id": 8,
+      "Name": "Aeropuerto",
+      "Kind": "district",
+      "X": 88,
+      "Y": 14
+    },
+    {
+      "Id": 9,
+      "Name": "Periferia",
+      "Kind": "district",
+      "X": 89,
+      "Y": 84
+    },
+    {
+      "Id": 10,
+      "Name": "El alto",
+      "Kind": "district",
+      "X": 10,
+      "Y": 15
+    },
+    {
+      "Id": 11,
+      "Name": "viacha",
+      "Kind": "hospital",
+      "X": 77,
+      "Y": 97
+    },
+    {
+      "Id": 12,
+      "Name": "hospital nuevo",
+      "Kind": "hospital",
+      "X": 9,
+      "Y": 65
+    }
+  ],
+  "Roads": [
+    {
+      "From": 0,
+      "To": 1,
+      "Minutes": 6
+    },
+    {
+      "From": 0,
+      "To": 2,
+      "Minutes": 7
+    },
+    {
+      "From": 0,
+      "To": 3,
+      "Minutes": 8
+    },
+    {
+      "From": 0,
+      "To": 4,
+      "Minutes": 5
+    },
+    {
+      "From": 1,
+      "To": 2,
+      "Minutes": 5
+    },
+    {
+      "From": 1,
+      "To": 6,
+      "Minutes": 7
+    },
+    {
+      "From": 1,
+      "To": 8,
+      "Minutes": 11
+    },
+    {
+      "From": 2,
+      "To": 5,
+      "Minutes": 6
+    },
+    {
+      "From": 2,
+      "To": 8,
+      "Minutes": 9
+    },
+    {
+      "From": 3,
+      "To": 5,
+      "Minutes": 5
+    },
+    {
+      "From": 3,
+      "To": 7,
+      "Minutes": 7
+    },
+    {
+      "From": 4,
+      "To": 6,
+      "Minutes": 9
+    },
+    {
+      "From": 4,
+      "To": 7,
+      "Minutes": 9
+    },
+    {
+      "From": 10,
+      "To": 4,
+      "Minutes": 12
+    },
+    {
+      "From": 11,
+      "To": 3,
+      "Minutes": 14
+    },
+    {
+      "From": 12,
+      "To": 4,
+      "Minutes": 5
+    }
+  ]
+}
